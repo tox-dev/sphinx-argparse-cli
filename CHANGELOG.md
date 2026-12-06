@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 <!-- towncrier release notes start -->
 
+<a name="release-1-24-5"></a>
+
+## 1.24.5 (2026-12-06)
+
+<a name="release-1-24-5-fixed"></a>
+
+### Fixed
+
+- Expand `%(prog)s` and `%%` in a sub-command's `help` the way `--help` lists it, with the parent's program name, when
+  that help stands in for a missing sub-command description
+  ([#428](https://github.com/tox-dev/sphinx-argparse-cli/pull/428)) by
+  [@vinilpolepalli](https://github.com/vinilpolepalli) and [@gaborbernat](https://github.com/gaborbernat).
+
 <a name="release-1-24-4"></a>
 
 ## 1.24.4 (2026-11-23)
