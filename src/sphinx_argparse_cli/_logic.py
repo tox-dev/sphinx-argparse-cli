@@ -183,11 +183,14 @@ class SphinxArgparseCli(SphinxDirective):
             yield
 
     @staticmethod
-    def _pre_format(block: str | None, parser: ArgumentParser) -> paragraph | literal_block | None:
+    def _pre_format(
+        block: str | None, parser: ArgumentParser, *, expand_prog: bool = True
+    ) -> paragraph | literal_block | None:
         if block is None or not block.strip():
             return None
         # what argparse.HelpFormatter._format_text does for descriptions and epilogs
-        block = block % {"prog": parser.prog} if "%(prog)" in block else block
+        if expand_prog and "%(prog)" in block:
+            block %= {"prog": parser.prog}
         formatter = parser.formatter_class
         if "\n" in block and isinstance(formatter, type) and issubclass(formatter, RawDescriptionHelpFormatter):
             lit = literal_block("", Text(block), classes=["sphinx-argparse-cli-wrap"])
@@ -406,8 +409,13 @@ class SphinxArgparseCli(SphinxDirective):
         if "usage_first" in self.options:
             group_section += self._mk_usage(parser)
 
-        if command_desc := (parser.description or help_msg).strip():
-            group_section += self._pre_format(command_desc, parser)
+        # help_msg arrives expanded already, so a second pass would turn an escaped %%(prog)s into the prog
+        if command_desc := (
+            self._pre_format(parser.description.strip(), parser)
+            if parser.description
+            else self._pre_format(help_msg.strip(), parser, expand_prog=False)
+        ):
+            group_section += command_desc
 
         if "usage_first" not in self.options:
             group_section += self._mk_usage(parser)
