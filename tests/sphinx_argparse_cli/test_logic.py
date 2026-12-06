@@ -665,6 +665,49 @@ run tool --help
     )
 
 
+@pytest.mark.sphinx(buildername="text", testroot="subcommand-help-format")
+def test_subcommand_help_format_specifiers(build_outcome: str) -> None:
+    # a sub-command's help is expanded like argparse lists it: %(prog)s is the parent's prog and %% is a percent sign
+    assert (
+        build_outcome
+        == """tool - CLI interface
+********************
+
+   tool target {run,stop,show} ...
+
+
+tool positional arguments
+=========================
+
+* **"target"** - target
+
+
+tool target run
+===============
+
+run tool
+
+   tool target run
+
+
+tool target stop
+================
+
+stop at 50%
+
+   tool target stop
+
+
+tool target show
+================
+
+tool target show shows
+
+   tool target show
+"""
+    )
+
+
 @pytest.mark.sphinx(buildername="text", testroot="default-handling")
 def test_with_default(build_outcome: str) -> None:
     assert (
