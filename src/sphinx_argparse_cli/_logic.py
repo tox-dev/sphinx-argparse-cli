@@ -183,11 +183,14 @@ class SphinxArgparseCli(SphinxDirective):
             yield
 
     @staticmethod
-    def _pre_format(block: str | None, parser: ArgumentParser) -> paragraph | literal_block | None:
+    def _pre_format(
+        block: str | None, parser: ArgumentParser, *, expand_prog: bool = True
+    ) -> paragraph | literal_block | None:
         if block is None or not block.strip():
             return None
         # what argparse.HelpFormatter._format_text does for descriptions and epilogs
-        block = block % {"prog": parser.prog} if "%(prog)" in block else block
+        if expand_prog and "%(prog)" in block:
+            block %= {"prog": parser.prog}
         formatter = parser.formatter_class
         if "\n" in block and isinstance(formatter, type) and issubclass(formatter, RawDescriptionHelpFormatter):
             lit = literal_block("", Text(block), classes=["sphinx-argparse-cli-wrap"])
@@ -354,10 +357,10 @@ class SphinxArgparseCli(SphinxDirective):
 
     def _iter_sub_commands(self) -> Iterator[tuple[list[str], str, ArgumentParser, str]]:
         if (sub_parser := _sub_parser_action(self.parser)) is not None:
-            yield from self._load_sub_parsers(sub_parser)
+            yield from self._load_sub_parsers(sub_parser, self.parser)
 
     def _load_sub_parsers(
-        self, sub_parser: _SubParsersAction[ArgumentParser], parent_cmd: str = ""
+        self, sub_parser: _SubParsersAction[ArgumentParser], parent: ArgumentParser, parent_cmd: str = ""
     ) -> Iterator[tuple[list[str], str, ArgumentParser, str]]:
         parser_to_args: dict[int, list[str]] = defaultdict(list)
         for key, parser in sub_parser._name_parser_map.items():  # ruff:ignore[private-member-access]  # aliases are kept only in this map
@@ -372,14 +375,15 @@ class SphinxArgparseCli(SphinxDirective):
             aliases = parser_to_args[id(parser)]
             aliases.remove(name)
             # help is stored in a pseudo action
-            help_msg = next((a.help for a in sub_parser._choices_actions if a.dest == name), None)  # ruff:ignore[private-member-access]  # help is kept only in this list
-            if help_msg == SUPPRESS:
+            choice = next((a for a in sub_parser._choices_actions if a.dest == name), None)  # ruff:ignore[private-member-access]  # help is kept only in this list
+            if choice is not None and choice.help == SUPPRESS:
                 continue
             sub_cmd = f"{parent_cmd} {name}".strip()
-            yield aliases, help_msg or "", parser, sub_cmd
+            # argparse lists the help under the parent, so %(prog)s names the parent
+            yield aliases, "" if choice is None else _expand_help(choice, parent.prog), parser, sub_cmd
 
             if (sub_sub_parser := _sub_parser_action(parser)) is not None:
-                yield from self._load_sub_parsers(sub_sub_parser, sub_cmd)
+                yield from self._load_sub_parsers(sub_sub_parser, parser, sub_cmd)
 
     def _mk_sub_command(self, aliases: list[str], help_msg: str, parser: ArgumentParser, sub_cmd: str) -> section:
         sub_title_prefix: str = self.options.get("group_sub_title_prefix")
@@ -405,8 +409,13 @@ class SphinxArgparseCli(SphinxDirective):
         if "usage_first" in self.options:
             group_section += self._mk_usage(parser)
 
-        if command_desc := (parser.description or help_msg).strip():
-            group_section += self._pre_format(command_desc, parser)
+        # help_msg arrives expanded already, so a second pass would turn an escaped %%(prog)s into the prog
+        if command_desc := (
+            self._pre_format(parser.description.strip(), parser)
+            if parser.description
+            else self._pre_format(help_msg.strip(), parser, expand_prog=False)
+        ):
+            group_section += command_desc
 
         if "usage_first" not in self.options:
             group_section += self._mk_usage(parser)
