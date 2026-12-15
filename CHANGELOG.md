@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 <!-- towncrier release notes start -->
 
+<a name="release-1-24-6"></a>
+
+## 1.24.6 (2026-12-15)
+
+<a name="release-1-24-6-packaging"></a>
+
+### Packaging
+
+- Distribution packagers can set `PYTHON_SBOM_DISABLE=1` to build wheels without installing `python-sbom`
+  ([#433](https://github.com/tox-dev/sphinx-argparse-cli/pull/433)) by [@gaborbernat](https://github.com/gaborbernat).
+
 <a name="release-1-24-5"></a>
 
 ## 1.24.5 (2026-12-06)
