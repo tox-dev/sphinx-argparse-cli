@@ -6,6 +6,10 @@ from pathlib import Path
 
 def make() -> ArgumentParser:
     parser = ArgumentParser(prog="foo")
-    parser.add_argument("--inside", default=f"{Path.cwd()}/file", help="inside path")
-    parser.add_argument("--sibling", default=f"{Path.cwd()}2/file", help="sibling path")
+    cwd = Path.cwd()
+    parser.add_argument("--cwd", default=cwd, help="working directory")
+    parser.add_argument("--native", default=cwd / "path", help="native path")
+    parser.add_argument("--embedded", default=f"prefix{cwd}/file", help="embedded path")
+    parser.add_argument("--inside", default=f"{cwd}/file", help="inside path")
+    parser.add_argument("--sibling", default=f"{cwd}2/file", help="sibling path")
     return parser

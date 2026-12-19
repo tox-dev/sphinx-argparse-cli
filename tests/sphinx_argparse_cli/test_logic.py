@@ -784,10 +784,13 @@ def test_bad_func(app: SphinxTestApp, warning: StringIO) -> None:
 @pytest.mark.sphinx(buildername="text", testroot="default-cwd-prefix")
 def test_default_cwd_prefix_needs_a_path_boundary(build_outcome: str) -> None:
     assert '(default: "{cwd}/file")' in build_outcome
-    # the sibling directory only shares a character prefix with the working directory,
-    # and the text builder wraps its long path, so compare without whitespace
-    assert f'(default:"{Path.cwd()}2/file")' in "".join(build_outcome.split())
-    assert "{cwd}2" not in build_outcome
+    assert '(default: "{cwd}")' in build_outcome
+    assert f'(default: "{{cwd}}{os.sep}path")' in build_outcome
+    # The text builder wraps long paths.
+    output = "".join(build_outcome.split())
+    cwd = "".join(str(Path.cwd()).split())
+    assert f'(default:"{cwd}2/file")' in output
+    assert f'(default:"prefix{cwd}/file")' in output
 
 
 @pytest.mark.sphinx(buildername="text", testroot="nargs")

@@ -306,7 +306,7 @@ class SphinxArgparseCli(SphinxDirective):
             and not isinstance(action, _StoreTrueAction | _StoreFalseAction)
         ):
             line += Text(" (default: ")
-            line += literal(text=_default_text(action.default))
+            line += literal(text=self._default_text(str(action.default)))
             line += Text(")")
         item = list_item("", line, *extra, ids=[])
         _protect_option_dashes(item)
@@ -354,6 +354,16 @@ class SphinxArgparseCli(SphinxDirective):
             line += temp.children[0].children
             return temp.children[1:]
         return temp.children
+
+    @staticmethod
+    def _default_text(text: str) -> str:
+        working_dir = str(Path.cwd())
+        if text == working_dir:
+            return "{cwd}"
+        prefix = working_dir.removesuffix(os.sep)
+        if text.startswith((f"{prefix}{os.sep}", f"{prefix}/")):
+            return f"{{cwd}}{text[len(prefix) :]}"
+        return text
 
     def _iter_sub_commands(self) -> Iterator[tuple[list[str], str, ArgumentParser, str]]:
         if (sub_parser := _sub_parser_action(self.parser)) is not None:
@@ -483,19 +493,6 @@ def _protect_option_dashes(node: Element) -> None:
                 if part
             ],
         )
-
-
-def _default_text(default: object) -> str:
-    text = str(default)
-    working_dir = str(Path.cwd())
-    if text == working_dir:
-        return "{cwd}"
-    # only a path inside the working directory is shortened; a sibling such as
-    # /home/user/project2 merely starts with the same characters as /home/user/project
-    prefix = working_dir if working_dir.endswith(os.sep) else working_dir + os.sep
-    if text.startswith(prefix):
-        return "{cwd}" + os.sep + text[len(prefix) :]
-    return text
 
 
 def _expand_help(action: Action, prog: str) -> str:
