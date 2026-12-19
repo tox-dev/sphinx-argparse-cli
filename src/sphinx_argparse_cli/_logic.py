@@ -306,7 +306,7 @@ class SphinxArgparseCli(SphinxDirective):
             and not isinstance(action, _StoreTrueAction | _StoreFalseAction)
         ):
             line += Text(" (default: ")
-            line += literal(text=str(action.default).replace(str(Path.cwd()), "{cwd}"))
+            line += literal(text=self._default_text(str(action.default)))
             line += Text(")")
         item = list_item("", line, *extra, ids=[])
         _protect_option_dashes(item)
@@ -354,6 +354,16 @@ class SphinxArgparseCli(SphinxDirective):
             line += temp.children[0].children
             return temp.children[1:]
         return temp.children
+
+    @staticmethod
+    def _default_text(text: str) -> str:
+        working_dir = str(Path.cwd())
+        if text == working_dir:
+            return "{cwd}"
+        prefix = working_dir.removesuffix(os.sep)
+        if text.startswith((f"{prefix}{os.sep}", f"{prefix}/")):
+            return f"{{cwd}}{text[len(prefix) :]}"
+        return text
 
     def _iter_sub_commands(self) -> Iterator[tuple[list[str], str, ArgumentParser, str]]:
         if (sub_parser := _sub_parser_action(self.parser)) is not None:

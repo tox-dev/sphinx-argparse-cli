@@ -781,6 +781,18 @@ def test_bad_func(app: SphinxTestApp, warning: StringIO) -> None:
     assert "Module 'parser' has no attribute 'nonexistent_func'" in warning.getvalue()
 
 
+@pytest.mark.sphinx(buildername="text", testroot="default-cwd-prefix")
+def test_default_cwd_prefix_needs_a_path_boundary(build_outcome: str) -> None:
+    assert '(default: "{cwd}/file")' in build_outcome
+    assert '(default: "{cwd}")' in build_outcome
+    assert f'(default: "{{cwd}}{os.sep}path")' in build_outcome
+    # The text builder wraps long paths.
+    output = "".join(build_outcome.split())
+    cwd = "".join(str(Path.cwd()).split())
+    assert f'(default:"{cwd}2/file")' in output
+    assert f'(default:"prefix{cwd}/file")' in output
+
+
 @pytest.mark.sphinx(buildername="text", testroot="nargs")
 def test_nargs(build_outcome: str) -> None:
     assert "pos_optional" in build_outcome
