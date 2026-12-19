@@ -84,7 +84,7 @@ class SphinxArgparseCli(SphinxDirective):
         "usage_first": flag,
         "group_title_prefix": unchanged,
         "group_sub_title_prefix": unchanged,
-        "no_default_values": unchanged,
+        "no_default_values": flag,
         # :ref: only supports lower-case, so this prefixes would-be-upper-case chars with _;
         # opt-in because it breaks existing URLs.
         "force_refs_lower": flag,

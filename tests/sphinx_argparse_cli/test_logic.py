@@ -781,6 +781,14 @@ def test_bad_func(app: SphinxTestApp, warning: StringIO) -> None:
     assert "Module 'parser' has no attribute 'nonexistent_func'" in warning.getvalue()
 
 
+@pytest.mark.sphinx(buildername="text", testroot="no-default-values-value")
+def test_no_default_values_rejects_a_value(app: SphinxTestApp, warning: StringIO) -> None:
+    app.build()
+    # the option is a flag, so writing false after it is a mistake to report,
+    # not a request to suppress the defaults
+    assert "invalid option value: (option: \"no_default_values\"; value: 'false')" in warning.getvalue()
+
+
 @pytest.mark.sphinx(buildername="text", testroot="nargs")
 def test_nargs(build_outcome: str) -> None:
     assert "pos_optional" in build_outcome
