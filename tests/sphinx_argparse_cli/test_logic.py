@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -779,6 +780,19 @@ def test_bad_module(app: SphinxTestApp, warning: StringIO) -> None:
 def test_bad_func(app: SphinxTestApp, warning: StringIO) -> None:
     app.build()
     assert "Module 'parser' has no attribute 'nonexistent_func'" in warning.getvalue()
+
+
+@pytest.mark.sphinx(buildername="text", testroot="module-preimported")
+def test_module_preimported_by_conf_is_kept(build_outcome: str) -> None:
+    try:
+        # conf.py imported parser first, so both directives read the one execution of it;
+        # dropping it from sys.modules would make the second directive execute it again as foo2
+        assert "foo1 - CLI interface" in build_outcome
+        assert "foo2" not in build_outcome
+    finally:
+        # the kept module would otherwise shadow the parser.py of the next test root
+        sys.modules.pop("parser", None)
+        sys.modules.pop("counter", None)
 
 
 @pytest.mark.sphinx(buildername="text", testroot="nargs")
