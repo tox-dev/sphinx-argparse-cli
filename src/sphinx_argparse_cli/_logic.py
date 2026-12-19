@@ -128,32 +128,35 @@ class SphinxArgparseCli(SphinxDirective):
     @cached_property
     def parser(self) -> ArgumentParser:
         module_name, attr_name = self.options["module"], self.options["func"]
+        # Reload our own imports on rebuild, but keep the module object that conf.py may still use.
+        was_loaded = module_name in sys.modules
         try:
             module = __import__(module_name, fromlist=[attr_name])
         except ImportError as exc:
             msg = f"Failed to import module {module_name!r}"
             raise self.error(msg) from exc
-        try:
-            parser_creator = getattr(module, attr_name)
-        except AttributeError as exc:
-            del sys.modules[module_name]
-            msg = f"Module {module_name!r} has no attribute {attr_name!r}"
-            raise self.error(msg) from exc
         parser: ArgumentParser | None = None
-        if "hook" in self.options:
-            # parse_intermixed_args bypasses parse_known_args since Python 3.12, so both entry points need the hook
-            with (
-                patch.object(ArgumentParser, "parse_known_args", _parse_known_args_hook),
-                patch.object(ArgumentParser, "parse_known_intermixed_args", _parse_known_args_hook),
-            ):
-                try:
-                    parser_creator()
-                except _HookError as hooked:
-                    parser = hooked.parser
-        else:
-            parser = parser_creator()
-
-        del sys.modules[module_name]
+        try:
+            try:
+                parser_creator = getattr(module, attr_name)
+            except AttributeError as exc:
+                msg = f"Module {module_name!r} has no attribute {attr_name!r}"
+                raise self.error(msg) from exc
+            if "hook" in self.options:
+                # parse_intermixed_args bypasses parse_known_args since Python 3.12, so both entry points need the hook
+                with (
+                    patch.object(ArgumentParser, "parse_known_args", _parse_known_args_hook),
+                    patch.object(ArgumentParser, "parse_known_intermixed_args", _parse_known_args_hook),
+                ):
+                    try:
+                        parser_creator()
+                    except _HookError as hooked:
+                        parser = hooked.parser
+            else:
+                parser = parser_creator()
+        finally:
+            if not was_loaded:
+                sys.modules.pop(module_name, None)
         if parser is None:
             msg = "Failed to hook argparse to get ArgumentParser"
             raise self.error(msg)

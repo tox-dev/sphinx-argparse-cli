@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import importlib
 import os
 import re
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -779,6 +781,25 @@ def test_bad_module(app: SphinxTestApp, warning: StringIO) -> None:
 def test_bad_func(app: SphinxTestApp, warning: StringIO) -> None:
     app.build()
     assert "Module 'parser' has no attribute 'nonexistent_func'" in warning.getvalue()
+
+
+@pytest.mark.sphinx(buildername="text", testroot="basic")
+def test_preimported_module(app: SphinxTestApp) -> None:
+    parser = importlib.import_module("parser")
+    try:
+        app.build()
+        assert "basic - CLI interface" in (Path(app.outdir) / "index.txt").read_text()
+        assert importlib.import_module("parser") is parser
+    finally:
+        sys.modules.pop("parser", None)
+
+
+@pytest.mark.sphinx(buildername="text", testroot="basic")
+def test_creator_error_releases_module(app: SphinxTestApp) -> None:
+    (Path(app.confdir) / "parser.py").write_text("def make():\n    raise RuntimeError('broken parser')\n")
+    with pytest.raises(RuntimeError, match="broken parser"):
+        app.build()
+    assert "parser" not in sys.modules
 
 
 @pytest.mark.sphinx(buildername="text", testroot="nargs")
