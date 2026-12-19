@@ -128,9 +128,7 @@ class SphinxArgparseCli(SphinxDirective):
     @cached_property
     def parser(self) -> ArgumentParser:
         module_name, attr_name = self.options["module"], self.options["func"]
-        # only a module this directive imported is dropped afterwards, so the next build re-reads it;
-        # a module conf.py already imported stays, or the next import would execute it a second time
-        # and hand back a different module object than the one conf.py holds
+        # Reload our own imports on rebuild, but keep the module object that conf.py may still use.
         was_loaded = module_name in sys.modules
         try:
             module = __import__(module_name, fromlist=[attr_name])

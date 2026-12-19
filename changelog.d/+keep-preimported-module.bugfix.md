@@ -1,1 +1,1 @@
-Keep a parser module that `conf.py` already imported in `sys.modules`, instead of dropping it and executing it again on the next directive.
+Reuse parser modules that `conf.py` imported so later directives do not run their top-level code again.

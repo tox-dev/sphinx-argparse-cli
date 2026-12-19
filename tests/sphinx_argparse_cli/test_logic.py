@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib
 import os
 import re
 import sys
@@ -782,17 +783,23 @@ def test_bad_func(app: SphinxTestApp, warning: StringIO) -> None:
     assert "Module 'parser' has no attribute 'nonexistent_func'" in warning.getvalue()
 
 
-@pytest.mark.sphinx(buildername="text", testroot="module-preimported")
-def test_module_preimported_by_conf_is_kept(build_outcome: str) -> None:
+@pytest.mark.sphinx(buildername="text", testroot="basic")
+def test_preimported_module(app: SphinxTestApp) -> None:
+    parser = importlib.import_module("parser")
     try:
-        # conf.py imported parser first, so both directives read the one execution of it;
-        # dropping it from sys.modules would make the second directive execute it again as foo2
-        assert "foo1 - CLI interface" in build_outcome
-        assert "foo2" not in build_outcome
+        app.build()
+        assert "basic - CLI interface" in (Path(app.outdir) / "index.txt").read_text()
+        assert importlib.import_module("parser") is parser
     finally:
-        # the kept module would otherwise shadow the parser.py of the next test root
         sys.modules.pop("parser", None)
-        sys.modules.pop("counter", None)
+
+
+@pytest.mark.sphinx(buildername="text", testroot="basic")
+def test_creator_error_releases_module(app: SphinxTestApp) -> None:
+    (Path(app.confdir) / "parser.py").write_text("def make():\n    raise RuntimeError('broken parser')\n")
+    with pytest.raises(RuntimeError, match="broken parser"):
+        app.build()
+    assert "parser" not in sys.modules
 
 
 @pytest.mark.sphinx(buildername="text", testroot="nargs")
