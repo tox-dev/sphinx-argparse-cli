@@ -156,7 +156,7 @@ class SphinxArgparseCli(SphinxDirective):
                 parser = parser_creator()
         finally:
             if not was_loaded:
-                sys.modules.pop(module_name, None)
+                del sys.modules[module_name]
         if parser is None:
             msg = "Failed to hook argparse to get ArgumentParser"
             raise self.error(msg)
